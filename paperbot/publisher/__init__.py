@@ -3,7 +3,7 @@
 
 - slack.SlackPublisher / zulip.ZulipPublisher: 실제 전송. dryrun.DryRunPublisher: stdout 미리보기.
 - MultiPublisher: topic.platform에 따라 라우팅 (두 발행처를 함께 쓸 때만). make_publisher()가 조립한다.
-- 외부(파이프라인·zoterobot·replay·테스트)는 `from paperbot.publisher import …`로 아래 이름들을 쓴다.
+- 외부(파이프라인·zoterobot·테스트)는 `from paperbot.publisher import …`로 아래 이름들을 쓴다.
 """
 from __future__ import annotations
 

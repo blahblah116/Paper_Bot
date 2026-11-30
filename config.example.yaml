@@ -110,12 +110,6 @@ zulip:                        # used by topics with platform: "zulip" — one Zu
   max_figures: 3
   max_tables: 3
   dry_run: false              # true = print instead of posting / 전송 대신 stdout
-  replay: false               # true = also post every paper already in the DB (e.g. sent to Slack earlier) that is not yet in
-                              # Zulip (checked against the stream's messages/topics), oldest first; afterwards only the normal logic remains
-                              # true면 DB에 있는 done 논문(예: Slack으로 먼저 나간 것) 중 Zulip에 아직 없는 것을 전부 되올림 — 다 올리면 원래 로직만
-  replay_per_run: 3           # old papers per topic per run; while a topic is replaying its new papers wait in pending, then the normal
-                              # quota resumes (0 = all remaining at once; 1–2 min of GPU each)
-                              # 실행당 topic별 옛 논문 수 — 되올리는 동안 그 topic 신규는 pending 보류, 끝나면 원래 쿼터 (0 = 전부 한 번에)
 
 storage:
   db_path: "./data/papers.db" # state DB (sqlite); use an absolute path for a NAS / 처리 이력 DB (NAS는 절대 경로)

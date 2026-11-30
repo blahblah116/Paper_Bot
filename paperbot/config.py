@@ -119,9 +119,6 @@ class ZulipConfig:
     max_figures: int = 3             # 논문당 첨부할 최대 figure 수
     max_tables: int = 3              # 논문당 첨부할 최대 표 수 (캡션 포함 크롭, 2026-10-23 추가)
     dry_run: bool = False            # true면 Zulip topic 전송 대신 stdout 출력
-    # [REPLAY] Zulip 되올리기(한시적, paperbot/replay.py) — 옛 논문을 다 올리면 [REPLAY] 표시된 줄을 전부 지운다.
-    replay: bool = False             # [REPLAY]
-    replay_per_run: int = 3          # [REPLAY] 실행당 topic별 되올릴 수 (편당 1~2분 GPU). 0 = 남은 것 전부 한 번에
 
 
 @dataclass(frozen=True)
@@ -383,8 +380,6 @@ def load_config(path: str) -> Config:
         raise ConfigError("slack.max_figures / slack.max_tables는 0 이상이어야 합니다.")
 
     zulip_d = _as_dict(raw.get("zulip"), "zulip")
-    if isinstance(zulip_d.get("replay"), dict):   # [REPLAY]
-        raise ConfigError("zulip.replay는 true/false입니다 (실행당 상한은 zulip.replay_per_run).")   # [REPLAY]
     zulip = ZulipConfig(
         config_file=str(zulip_d.get("config_file", "./zuliprc")),
         stream=str(zulip_d.get("stream", "papers")).strip().lstrip("#"),
@@ -392,13 +387,9 @@ def load_config(path: str) -> Config:
         max_figures=int(zulip_d.get("max_figures", 3)),
         max_tables=int(zulip_d.get("max_tables", 3)),
         dry_run=bool(zulip_d.get("dry_run", False)),
-        replay=bool(zulip_d.get("replay", False)),                 # [REPLAY]
-        replay_per_run=int(zulip_d.get("replay_per_run", 3)),      # [REPLAY]
     )
     if zulip.max_figures < 0 or zulip.max_tables < 0:
         raise ConfigError("zulip.max_figures / zulip.max_tables는 0 이상이어야 합니다.")
-    if zulip.replay_per_run < 0:   # [REPLAY]
-        raise ConfigError("zulip.replay_per_run은 0 이상이어야 합니다.")   # [REPLAY]
     if not zulip.stream:
         raise ConfigError("zulip.stream이 비어 있습니다.")
 
