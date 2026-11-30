@@ -1,5 +1,5 @@
 """Single-paper metadata lookup by uid (arXiv API or Semantic Scholar), for papers already in the DB.
-DB 레코드(uid·제목·출처·topic)로 논문 한 편의 메타데이터를 복원한다 — Zulip 되올리기(replay.py)와 챗봇 캐시 백필(chatdb.py)이 쓴다.
+DB 레코드(uid·제목·출처·topic)로 논문 한 편의 메타데이터를 복원한다 — 챗봇 캐시 백필(chatdb.py)이 쓴다.
 
 - fetch_s2(): S2 단건 조회. 검색 소스(semantic_scholar.py)와 같은 전역 rate limiter·필드를 쓴다.
 - fetch_arxiv(): arXiv API 단건 조회 → S2 item과 같은 모양의 dict.
@@ -78,7 +78,7 @@ def paper_from_uid(uid: str, title: str, source: str, topic_name: str, judge_sco
                    session: requests.Session | None = None, prefer: str = "arxiv") -> Paper:
     """DB 레코드(uid·title·source·topic) → Paper. 둘 다 없으면 제목만.
 
-    prefer="arxiv": arXiv uid면 arXiv API 먼저, 없거나 실패하면 S2 (되올리기 — arXiv 쪽 PDF·초록이 정확).
+    prefer="arxiv": arXiv uid면 arXiv API 먼저, 없거나 실패하면 S2 (arXiv 쪽 PDF·초록이 정확).
     prefer="s2": S2 먼저, 없거나 실패하면 arXiv uid만 arXiv API (백필 — arXiv API는 느릴 때 편당 30~45초, 2026-10-23 실측).
     uid와 url은 DB 기준으로 고정한다 — 고정 Zulip topic의 '이미 올렸는지' 판정이 첫 메시지 링크로 이뤄지므로.
     """

@@ -47,7 +47,7 @@ def make_uid(arxiv_id: str | None, doi: str | None, s2_id: str | None) -> str:
 
 def uid_url_key(uid: str) -> str:
     """uid → 그 논문 링크의 핵심 부분(스킴 없이). arXiv abs > doi.org > S2 페이지 — 발행 메시지 '📄 링크'에 그대로 들어가므로
-    Zulip에 이미 올린 글을 찾을 때(되올리기·챗봇 캐시 백필)의 키로 쓴다."""
+    Zulip에 이미 올린 글을 찾을 때(챗봇 캐시 백필)의 키로 쓴다."""
     kind, _, value = uid.partition(":")
     if kind == "arxiv":
         return f"arxiv.org/abs/{value}"

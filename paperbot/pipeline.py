@@ -16,7 +16,6 @@ from .extractor import extract
 from .filter import RelevanceFilter
 from .models import Paper
 from .publisher import PublishConfigError, make_publisher
-from . import replay as _replay   # [REPLAY] Zulip 되올리기 (한시적) — replay.py 참고
 from .sources import ArxivSource, SemanticScholarSource
 from .store import Store
 from .summarizer import LLMError
@@ -125,11 +124,10 @@ def process_paper(cfg, store, publisher, paper, client) -> bool:
 
 
 def _select(cfg: Config, store: Store, passed: list[Paper], limit: int | None,
-            topics_by_name: dict, pending_max_age: dict, replay_items: list = ()) -> list[Paper]:   # [REPLAY] replay_items 인자만 지운다
+            topics_by_name: dict, pending_max_age: dict) -> list[Paper]:
     """pending 대기열 + 신규 통과분에 쿼터를 적용해 이번 실행 처리분을 고르고, 밀린 신규분은 pending으로.
     pending_max_age: topic별 pending 만료 일수 오버라이드({topic: 일수}, 0 = 만료 없음) — 만료는 DB의 모든 topic에 돌므로
-    --topic으로 줄이기 전 전체 topic에서 모은 것.
-    replay_items([REPLAY], Zulip 되올리기)가 있으면 그 topic의 신규는 빼고 --limit도 그만큼 줄여 센다."""
+    --topic으로 줄이기 전 전체 topic에서 모은 것."""
     expired = store.expire_pending(cfg.quota.pending_max_age_days, pending_max_age)
     if expired:
         logger.info("pending 만료 폐기: %d편 (%s)", expired, ", ".join(
@@ -142,9 +140,7 @@ def _select(cfg: Config, store: Store, passed: list[Paper], limit: int | None,
     # topic(채널)×소스별 일일 발행 쿼터 — 대기열 먼저, 남은 자리는 신규 최신순.
     candidates = pending + passed
     selected = apply_quota(candidates, cfg.quota, topics_by_name)
-    selected = _replay.hold_new(selected, list(replay_items))   # [REPLAY] 되올리는 topic의 신규는 보류(아래에서 pending으로)
     if limit is not None:
-        limit = max(0, limit - len(replay_items))   # [REPLAY] --limit은 되올리기부터 센다
         selected = selected[:limit]
         logger.info("--limit 적용: %d편만 처리", len(selected))
     selected_uids = {p.uid for p in selected}
@@ -193,24 +189,11 @@ def run(cfg: Config, opts: RunOptions) -> int:
         n_passed = len(passed)
         logger.info("필터 통과 %d편 (미처리 %d편 중)", n_passed, len(todo))
 
-        replay_items = _replay.select(cfg, store, publisher)[: opts.limit]   # [REPLAY] Zulip 되올리기 — 옛 논문 먼저
-        selected = _select(cfg, store, passed, opts.limit, topics_by_name, pending_max_age, replay_items)   # [REPLAY] 마지막 인자만 지운다
+        selected = _select(cfg, store, passed, opts.limit, topics_by_name, pending_max_age)
 
         done = failed = 0
         config_error: PublishConfigError | None = None
-        for i, item in enumerate(replay_items, start=1):   # [REPLAY] 되올리기 블록 — 옛 논문을 다 올리면 통째로 지운다
-            logger.info("[되올리기 %d/%d] %s — %.80s", i, len(replay_items), item.uid, item.title)
-            try:
-                ok = _replay.process(cfg, store, publisher, item, client)
-            except PublishConfigError as e:
-                config_error = e
-                logger.error("전송 설정 오류로 실행 중단: %s", e)
-                break
-            done += ok
-            failed += not ok
         for i, paper in enumerate(selected, start=1):
-            if config_error:   # [REPLAY] 되올리기에서 설정 오류가 났으면 신규도 건너뛴다 (이 두 줄)
-                break          # [REPLAY]
             logger.info("[%d/%d] %s — %.80s", i, len(selected), paper.uid, paper.title)
             try:
                 ok = process_paper(cfg, store, publisher, paper, client)

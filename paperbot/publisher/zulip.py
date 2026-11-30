@@ -1,6 +1,6 @@
 """Zulip publishing: one message per paper in a stream topic, plus the Zulip text helpers.
 Zulip 발행 — 스트림의 topic(주제별 고정 topic 또는 논문별 topic=제목)에 논문당 메시지 하나
-(머리말 + 접힌 전체 요약 + figure 링크). zoterobot·replay도 여기의 도우미를 쓴다.
+(머리말 + 접힌 전체 요약 + figure 링크). zoterobot·chatdb도 여기의 도우미를 쓴다.
 
 - 인증: 환경변수 ZULIP_EMAIL/ZULIP_API_KEY/ZULIP_SITE(~/.paperbot_env), 없으면 zuliprc(zulip.config_file). make_zulip_client().
 - 레이아웃: build_zulip_messages() — 10,000자 제한에 맞춰 분할. 수식 $$…$$는 zulip_math_spacing()으로 앞뒤 공백 보장.
@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 _ZULIP_MESSAGE_MAX = 9500    # Zulip 메시지 최대 10,000자 — 여유를 두고 나눈다
 SUMMARY_TITLE = "전체 요약"   # 요약을 접어 두는 spoiler 제목 — chatdb가 이 제목으로 올라간 요약을 되읽는다
-# 발행 메시지의 논문 링크('📄 …') — models.uid_url_key()가 만드는 모양만 본다 (되올리기·백필이 이미 올린 글을 찾을 때)
+# 발행 메시지의 논문 링크('📄 …') — models.uid_url_key()가 만드는 모양만 본다 (백필이 이미 올린 글을 찾을 때)
 PAPER_LINK_RE = re.compile(r"((?:arxiv\.org/abs/|doi\.org/|semanticscholar\.org/paper/)[^\s<>)\]]+)", re.IGNORECASE)
 
 
